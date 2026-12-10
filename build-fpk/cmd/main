@@ -46,6 +46,8 @@ start_process() {
   cd "$APPDIR" || exit 1
   export NAS_MONITOR_HOST="0.0.0.0"
   export NAS_MONITOR_PORT="${TRIM_SERVICE_PORT:-8686}"
+  # 把实际端口写入 ui/port.conf，供 index.cgi 同源反代读取（CGI 中无 TRIM_* 变量）。
+  printf 'fnos_monitor_port=%s\n' "$NAS_MONITOR_PORT" > "$APPDIR/ui/port.conf" 2>/dev/null || true
   export NAS_MONITOR_DATA="$VARDIR/data"
   # 固定加密主密钥：写入 PKGVAR，升级/重装时保留，避免凭据无法解密。
   local secret_file="$VARDIR/secret.key"

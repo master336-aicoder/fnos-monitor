@@ -52,6 +52,7 @@ LIFECYCLE_SCRIPTS = [
 REQUIRED = [
     "manifest", "LICENSE", "ICON.PNG", "ICON_256.PNG",
     "config/privilege", "config/resource", "app/ui/config",
+    "app/ui/index.cgi",
 ]
 
 
@@ -85,7 +86,10 @@ def check_layout() -> None:
         p = PROJ / "cmd" / s
         st = p.stat()
         p.chmod(st.st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-    log("项目结构校验通过，生命周期脚本已设为可执行")
+    cgi = PROJ / "app" / "ui" / "index.cgi"
+    st = cgi.stat()
+    cgi.chmod(st.st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    log("项目结构校验通过，生命周期脚本与 index.cgi 已设为可执行")
 
 
 def set_platform(platform_name: str) -> None:

@@ -5,6 +5,22 @@ let servers = [];
 let currentId = null;
 let currentMetrics = null;
 
+// 让接口请求始终与页面同源：
+// - 直连 http://ip:8686/ 时基准为 '/'，请求 /api/...；
+// - 飞牛 CGI 入口 /cgi/ThirdParty/fnos-monitor/index.cgi/ 时基准为该前缀，
+//   请求 /cgi/.../index.cgi/api/...，由 index.cgi 反代到本机 Flask。
+// 这样在 IP、局域网域名、HTTPS 域名下都不会触发混合内容或跨域。
+const API_BASE = (() => {
+  const path = window.location.pathname;
+  const marker = '/index.cgi';
+  const pos = path.indexOf(marker);
+  if (pos !== -1) {
+    const prefix = path.slice(0, pos + marker.length);
+    return prefix.endsWith('/') ? prefix : prefix + '/';
+  }
+  return '/';
+})();
+
 const fmtBytes = (b) => {
   if (!b && b !== 0) return '-';
   const u = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -16,7 +32,8 @@ const fmtTime = (ts) => ts ? new Date(ts * 1000).toLocaleString('zh-CN', { hour1
 const pctColor = (p) => p >= 85 ? 'var(--danger)' : p >= 65 ? 'var(--warn)' : 'var(--accent)';
 
 async function api(url, opts = {}) {
-  const res = await fetch(url, {
+  const full = API_BASE + String(url).replace(/^\//, '');
+  const res = await fetch(full, {
     headers: { 'Content-Type': 'application/json' },
     ...opts,
   });

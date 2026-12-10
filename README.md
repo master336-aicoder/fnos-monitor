@@ -117,7 +117,7 @@ FPK 包**不包含 Python 解释器、Flask、paramiko、cryptography 或任何�
 - fnOS 通过应用中心提供 Python 运行时，声明依赖即可，无需也不应把几十 MB 的 Python 塞进包里；
 - `build-fpk/manifest` 中 `install_dep_apps=python312` 让 fnOS 在安装本应用前自动装好 Python 3.12；
 - 应用首次启动时，`cmd/main` 会在 NAS 上创建 venv 并执行 `pip install -r requirements.txt` 安装纯 Python 依赖；
-- 因此 FPK 只有源码 + 图标 + 清单，约 **22 KB**，非常精简，升级也快。
+- 因此 FPK 只有源码 + 图标 + 清单，约 **23 KB**，非常精简，升级也快。
 
 需要其它 Python 版本时，把 `manifest` 的 `python312` 改成 `python311` / `python310` / `python39` / `python38`，并同步修改 `cmd/main` 和 `cmd/install_callback` 里的 `PYTHON_BIN_DIR`（`/var/apps/<版本>/target/bin`）。
 
@@ -137,7 +137,7 @@ python build-fpk/build.py
 [build-fpk] 项目结构校验通过，生命周期脚本已设为可执行
 [build-fpk] 下载 fnpack: https://static2.fnnas.com/fnpack/fnpack-1.3.4-windows-amd64
 [build-fpk] 执行: fnpack.exe build --directory ... --nosign
-[build-fpk] 构建完成: build-fpk/dist/fnos-monitor.fpk (22175 bytes)
+[build-fpk] 构建完成: build-fpk/dist/fnos-monitor.fpk (23649 bytes)
 ```
 
 产物：`build-fpk/dist/fnos-monitor.fpk`。
@@ -161,15 +161,19 @@ python build-fpk/build.py
 | 文件 | 作用 |
 | --- | --- |
 | `manifest` | 应用身份、版本、平台、端口、依赖等（INI 格式，**不要改成 JSON**） |
-| `app.tgz` | 运行时文件：`app.py`、`core/`、`static/`、`requirements.txt`、`ui/`（Web 入口配置与图标） |
-| `cmd/main` | 服务控制：`start` / `stop` / `status`，退出码 0=正常/运行中，3=未运行 |
+| `app.tgz` | 运行时文件：`app.py`、`core/`、`static/`、`requirements.txt`、`ui/`（Web 入口配置、`index.cgi` 同源反代、图标） |
+| `cmd/main` | 服务控制：`start` / `stop` / `status`，退出码 0=正常/运行中，3=未运行；启动时把端口写入 `ui/port.conf` |
 | `cmd/install_callback` 等 | 生命周期回调（安装/升级/卸载/配置前后），本应用多数为空实现 |
 | `config/privilege` | 运行身份（默认以应用包用户运行，非 root） |
 | `config/resource` | 资源声明（本应用为空） |
 | `wizard/*` | 安装向导；卸载时询问「保留/删除数据」 |
 | `ICON.PNG` / `ICON_256.PNG` | 64×64 / 256×256 应用图标 |
 
-Web 入口：manifest 里 `service_port=8686` 且 `desktop_applaunchname=fnos-monitor.Application`，与 `app/ui/config` 中的 `.url` 条目一一对应。fnOS 会把应用中心里的点击代理到本机 8686 端口。
+Web 入口：manifest 里 `service_port=8686` 且 `desktop_applaunchname=fnos-monitor.Application`，与 `app/ui/config` 中的 `.url` 条目一一对应。
+
+**同源访问（解决域名打开空白页）**：`app/ui/config` 的入口使用 `port:""` + `url:"/cgi/ThirdParty/fnos-monitor/index.cgi/"`，即点击图标时打开的是飞牛 Web 服务器自身的同源路径（IP 与 HTTPS 域名下都成立）。`app/ui/index.cgi` 是一个 curl 反向代理，把该路径后面的请求原样转发到本机 `127.0.0.1:8686` 的 Flask 服务，并支持 GET/POST、转发 Cookie 与 Content-Type。这样前端页面、静态资源与 API 全部与飞牛页面同源，彻底避开「HTTPS 页面加载 HTTP iframe」被浏览器拦截导致的空白页。前端 `static/app.js` 会根据当前 URL 自动计算 `API_BASE`：直连 `http://ip:8686/` 时请求 `/api/...`，走 CGI 时请求 `/cgi/ThirdParty/fnos-monitor/index.cgi/api/...`，两种形态共用一套代码。
+
+端口来源：`cmd/main` 启动时把实际监听端口写入 `ui/port.conf`（`fnos_monitor_port=8686`）；`index.cgi` 读取该文件，读不到则回退到 8686。若修改了 `service_port`，只需改 manifest 一处，重启应用后 CGI 自动跟随。
 
 ### 4.4 安装到飞牛 NAS
 
@@ -210,8 +214,10 @@ appcenter-cli status fnos-monitor
 
 - `version`：升版本号（如 `1.0.1`）
 - `display_name` / `desc`：应用中心显示的名称与描述（desc 支持 HTML，用 `<br />` 换行）
-- `service_port`：如需改默认端口，同时改 `app/ui/config` 的 `port` 字段
+- `service_port`：改默认端口只需改这一处；`cmd/main` 会把端口写入 `ui/port.conf`，`index.cgi` 自动读取，无需改其它文件
 - `platform`：纯 Python 保持 `all`
+
+> 注意：`app/ui/config` 的入口 `port` 必须保持为空（`""`）、`url` 保持 `/cgi/ThirdParty/fnos-monitor/index.cgi/`，否则域名(HTTPS)访问会退回独立 8686 端口而再次出现空白页。这段同源入口配置请勿改动。
 
 ### 5.3自定义图标
 
@@ -243,3 +249,6 @@ appcenter-cli status fnos-monitor
 - fnOS fnpack 打包：<https://developer.fnnas.com/docs/cli/fnpack/>
 - fnOS 应用结构 / Manifest / 生命周期：<https://developer.fnnas.com/docs/core-concepts/>
 - fnOS DeepSeek Harness 打包说明：<https://fndsh-doc.tnnevol.cn/build/fnpack>
+- CGI 同源反向代理方案：<https://club.fnnas.com/forum.php?mod=viewthread&tid=59220>（snltty）
+- 飞牛应用入口 URL 拼接规则：<https://club.fnnas.com/forum.php?mod=viewthread&tid=63278>
+- CGI 开发避坑指南（环境变量 / stderr / fetch 路径）：<https://halo.tnnevol.cn/archives/飞牛-fnos-应用开发实战-cgi-html-升级面板避坑指南>
