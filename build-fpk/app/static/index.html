@@ -12,25 +12,70 @@
   <div class="top-actions">
     <span id="clock" class="clock"></span>
     <button class="btn primary" id="addBtn">+ 添加服务器</button>
+    <button class="icon-btn" id="settingsBtn" title="设置" aria-label="设置">⚙</button>
   </div>
 </header>
 
-<main class="layout">
-  <aside class="sidebar">
-    <div class="side-title">服务器列表</div>
-    <div id="serverList" class="server-list"></div>
-    <div class="side-foot">
-      <button class="btn ghost" id="refreshAllBtn">↻ 刷新全部</button>
+<main class="content home-content">
+  <!-- 首页：服务器卡片 -->
+  <section id="homeView">
+    <div class="dash-head">
+      <div>
+        <h1>服务器概览</h1>
+        <div class="sub" id="homeSubtitle">已配置服务器的状态总览</div>
+      </div>
+      <div class="head-actions">
+        <button class="btn" id="refreshAllBtn">↻ 刷新全部</button>
+      </div>
     </div>
-  </aside>
-
-  <section class="content" id="content">
-    <div id="empty" class="empty">
+    <div id="empty" class="empty hidden">
       <div class="empty-icon">◈</div>
       <h2>还没有服务器</h2>
       <p>点击右上角「添加服务器」，填写 SSH 连接信息开始监控。</p>
     </div>
-    <div id="dashboard" class="dashboard hidden"></div>
+    <div id="serverCards" class="server-cards"></div>
+  </section>
+
+  <!-- 设置页：服务器维护 + 全局设置 -->
+  <section id="settingsView" class="hidden">
+    <div class="dash-head">
+      <div>
+        <h1>设置</h1>
+        <div class="sub">服务器维护与全局监控参数</div>
+      </div>
+      <div class="head-actions">
+        <button class="btn" id="backHomeBtn">← 返回概览</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head-row">
+        <h2>服务器维护</h2>
+        <button class="btn primary" id="addBtn2">+ 添加服务器</button>
+      </div>
+      <div class="table-wrap">
+        <table id="settingsServerTable">
+          <thead><tr>
+            <th>名称</th><th>主机</th><th>用户名</th><th>认证</th>
+            <th class="num">抓取间隔</th><th>状态</th><th style="width:170px">操作</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>全局设置</h2>
+      <div class="settings-form">
+        <label>默认监控抓取时间（秒）
+          <input id="g_default_interval" type="number" min="5" step="5" value="60">
+          <span class="hint-inline">新建服务器时如未单独指定，将采用此间隔；最小 5 秒。</span>
+        </label>
+        <div class="settings-actions">
+          <button class="btn primary" id="saveSettingsBtn">保存全局设置</button>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -71,6 +116,21 @@
       <button class="btn" id="cancelBtn">取消</button>
       <button class="btn primary" id="saveBtn">保存</button>
       <button class="btn danger hidden" id="deleteBtn">删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- Server detail modal -->
+<div class="modal hidden" id="detailModal">
+  <div class="modal-box" style="max-width:860px">
+    <div class="modal-head">
+      <h3 id="detailTitle">服务器详情</h3>
+      <button class="icon-btn" id="closeDetail">×</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+    <div class="modal-foot">
+      <button class="btn" id="detailEdit">编辑</button>
+      <button class="btn primary" id="detailRefresh">↻ 立即刷新</button>
     </div>
   </div>
 </div>

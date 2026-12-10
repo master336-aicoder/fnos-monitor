@@ -16,6 +16,8 @@ from typing import Any
 
 DATA_DIR = Path(os.environ.get("NAS_MONITOR_DATA", Path(__file__).resolve().parent.parent / "data"))
 CONFIG_FILE = DATA_DIR / "servers.json"
+SETTINGS_FILE = DATA_DIR / "settings.json"
+DEFAULT_SETTINGS: dict[str, Any] = {"default_interval": 60}
 _LOCK = threading.RLock()
 
 
@@ -86,3 +88,30 @@ def delete_server(server_id: str) -> bool:
             return False
         _write(remaining)
         return True
+
+
+# ---------- global settings ----------
+
+def get_settings() -> dict[str, Any]:
+    """Return global settings, filling in defaults for missing keys."""
+    with _LOCK:
+        result = dict(DEFAULT_SETTINGS)
+        if SETTINGS_FILE.exists():
+            try:
+                data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    result.update(data)
+            except (json.JSONDecodeError, OSError):
+                pass
+        return result
+
+
+def update_settings(patch: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        current = get_settings()
+        current.update(patch)
+        _ensure()
+        tmp = SETTINGS_FILE.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(SETTINGS_FILE)
+        return current

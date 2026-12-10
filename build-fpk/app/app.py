@@ -79,7 +79,7 @@ def api_add_server():
         "password_enc": crypto.encrypt(str(data.get("password") or "")),
         "private_key_enc": crypto.encrypt(str(data.get("private_key") or "")),
         "passphrase_enc": crypto.encrypt(str(data.get("passphrase") or "")),
-        "interval": max(5, int(data.get("interval") or 60)),
+        "interval": max(5, int(data.get("interval") or config.get_settings().get("default_interval", 60))),
         "enabled": bool(data.get("enabled", True)),
     }
     server = config.add_server(record)
@@ -146,6 +146,24 @@ def api_history(server_id: str):
     except ValueError:
         limit = 120
     return jsonify({"ok": True, "points": history.read(server_id, limit)})
+
+
+@app.route("/api/settings", methods=["GET"])
+def api_get_settings():
+    return jsonify({"ok": True, "settings": config.get_settings()})
+
+
+@app.route("/api/settings", methods=["PUT"])
+def api_update_settings():
+    data = request.get_json(silent=True) or {}
+    patch: dict[str, Any] = {}
+    if "default_interval" in data:
+        try:
+            patch["default_interval"] = max(5, int(data["default_interval"]))
+        except (TypeError, ValueError):
+            return _error("default_interval 必须是整数且不小于 5")
+    settings = config.update_settings(patch)
+    return jsonify({"ok": True, "settings": settings})
 
 
 @app.route("/api/health")

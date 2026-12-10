@@ -46,6 +46,9 @@ nas-monitor/
   - 网络：各网卡累计收发字节与数据包
   - 操作系统：主机名、系统名、内核、架构、运行时间
 - 每台服务器可设置抓取间隔（最低 5 秒），后台线程自动轮询；也可手动「立即刷新」
+- **首页服务器卡片**：以卡片形式展示所有已配置服务器的状态（在线 / 采集失败 / 未采集）与 CPU、内存摘要；点击卡片查看完整详情
+- **设置入口**：顶栏设置图标进入设置页，含「服务器维护」（表格增删改）与「全局设置」
+- **全局默认抓取时间**：在设置页统一管理新建服务器的默认抓取间隔（保存在 `data/settings.json`），新建服务器未单独指定时自动采用
 - 最近 720 个采集点滚动保存在 `data/history/<id>.jsonl`
 - 响应式 Web 界面，浏览器访问
 
@@ -96,7 +99,19 @@ python3 app.py
 | DELETE | `/api/servers/<id>` | 删除服务器 |
 | POST | `/api/servers/<id>/refresh` | 立即采集一次 |
 | GET | `/api/servers/<id>/history?limit=120` | 历史指标点 |
+| GET | `/api/settings` | 读取全局设置（如默认抓取间隔） |
+| PUT | `/api/settings` | 更新全局设置（如 `{"default_interval":60}`） |
 | GET | `/api/health` | 健康检查 |
+
+全局设置示例：
+
+```bash
+curl -X PUT http://127.0.0.1:8686/api/settings \
+  -H 'Content-Type: application/json' \
+  -d '{"default_interval":60}'
+```
+
+> `default_interval` 为新建服务器时的默认抓取秒数（最低 5），单独为服务器指定 `interval` 时以该值为准。
 
 添加服务器示例：
 
@@ -134,10 +149,10 @@ python build-fpk/build.py
 
 ```
 [build-fpk] 源码已同步到 build-fpk/app/（不含 __pycache__）
-[build-fpk] 项目结构校验通过，生命周期脚本已设为可执行
+[build-fpk] 项目结构校验通过，生命周期脚本与 index.cgi 已设为可执行
 [build-fpk] 下载 fnpack: https://static2.fnnas.com/fnpack/fnpack-1.3.4-windows-amd64
 [build-fpk] 执行: fnpack.exe build --directory ... --nosign
-[build-fpk] 构建完成: build-fpk/dist/fnos-monitor.fpk (24166 bytes)
+[build-fpk] 构建完成: build-fpk/dist/fnos-monitor.fpk (25935 bytes)
 ```
 
 产物：`build-fpk/dist/fnos-monitor.fpk`。
@@ -192,6 +207,7 @@ appcenter-cli status fnos-monitor
 运行期数据放在 `TRIM_PKGVAR`（fnOS 为每个应用分配的持久化目录）下的 `data/`：
 
 - `data/servers.json`：服务器配置（凭据密文）
+- `data/settings.json`：全局设置（默认抓取间隔等）
 - `data/history/*.jsonl`：历史指标
 - `secret.key`：加密主密钥（首次启动生成，升级/重装保留）
 
