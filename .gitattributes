@@ -4,6 +4,7 @@ build-fpk/manifest text eol=lf
 build-fpk/config/* text eol=lf
 build-fpk/wizard/* text eol=lf
 build-fpk/app/ui/config text eol=lf
+build-fpk/app/ui/index.cgi text eol=lf
 *.py text eol=lf
 *.js text eol=lf
 *.html text eol=lf
