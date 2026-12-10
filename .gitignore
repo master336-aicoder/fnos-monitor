@@ -1,0 +1,18 @@
+# 运行时数据（凭据、历史、密钥）绝不入库
+data/
+*.log
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 虚拟环境
+venv/
+.venv/
+build-fpk/app/.venv/
+
+# FPK 构建产物与缓存的 fnpack 二进制
+build-fpk/dist/
+build-fpk/.fnpack-bin/
+*.fpk

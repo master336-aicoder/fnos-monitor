@@ -1,0 +1,4 @@
+#!/bin/bash
+# 升级前回调：无前置动作，保留文件以满足 fnpack 生命周期契约。
+set -uo pipefail
+exit 0

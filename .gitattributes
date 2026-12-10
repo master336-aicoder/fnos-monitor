@@ -1,0 +1,12 @@
+# 生命周期脚本在 Linux 上执行，必须保持 LF 换行
+build-fpk/cmd/* text eol=lf
+build-fpk/manifest text eol=lf
+build-fpk/config/* text eol=lf
+build-fpk/wizard/* text eol=lf
+build-fpk/app/ui/config text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+requirements.txt text eol=lf

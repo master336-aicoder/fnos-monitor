@@ -1,0 +1,11 @@
+#!/bin/bash
+# 卸载回调：根据向导选择保留或删除用户数据。
+set -uo pipefail
+VARDIR="${TRIM_PKGVAR:-}"
+ACTION="${wizard_data_action:-keep}"
+LOG="${TRIM_TEMP_LOGFILE:-/tmp/fnos-monitor.log}"
+echo "[fnos-monitor $(date '+%F %T')] uninstall_callback action=$ACTION" >> "$LOG" 2>/dev/null || true
+if [ "$ACTION" = "delete" ] && [ -n "$VARDIR" ]; then
+  rm -rf "$VARDIR/data" "$VARDIR/secret.key"
+fi
+exit 0

@@ -1,0 +1,13 @@
+{
+  ".url": {
+    "fnos-monitor.Application": {
+      "title": "NAS 服务器监控",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "http",
+      "port": "8686",
+      "url": "/",
+      "allUsers": false
+    }
+  }
+}

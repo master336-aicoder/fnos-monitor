@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>飞牛NAS · 服务器监控</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">◈</span> NAS Monitor <small>服务器监控</small></div>
+  <div class="top-actions">
+    <span id="clock" class="clock"></span>
+    <button class="btn primary" id="addBtn">+ 添加服务器</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <div class="side-title">服务器列表</div>
+    <div id="serverList" class="server-list"></div>
+    <div class="side-foot">
+      <button class="btn ghost" id="refreshAllBtn">↻ 刷新全部</button>
+    </div>
+  </aside>
+
+  <section class="content" id="content">
+    <div id="empty" class="empty">
+      <div class="empty-icon">◈</div>
+      <h2>还没有服务器</h2>
+      <p>点击右上角「添加服务器」，填写 SSH 连接信息开始监控。</p>
+    </div>
+    <div id="dashboard" class="dashboard hidden"></div>
+  </section>
+</main>
+
+<!-- Add/Edit modal -->
+<div class="modal hidden" id="modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle">添加服务器</h3>
+      <button class="icon-btn" id="closeModal">×</button>
+    </div>
+    <form id="serverForm" class="modal-body">
+      <input type="hidden" id="editId">
+      <div class="grid2">
+        <label>名称 <input id="f_name" required placeholder="例如：生产服务器-01"></label>
+        <label>主机地址 <input id="f_host" required placeholder="IP 或域名"></label>
+        <label>端口 <input id="f_port" type="number" value="22" min="1" max="65535"></label>
+        <label>用户名 <input id="f_username" required placeholder="root"></label>
+      </div>
+      <fieldset>
+        <legend>认证方式</legend>
+        <div class="radio-row">
+          <label><input type="radio" name="auth" value="password" checked> 密码</label>
+          <label><input type="radio" name="auth" value="key"> 私钥</label>
+        </div>
+        <div id="pwdFields">
+          <label>密码 <input id="f_password" type="password" placeholder="留空表示不修改"></label>
+        </div>
+        <div id="keyFields" class="hidden">
+          <label>私钥内容 <textarea id="f_private_key" rows="4" placeholder="粘贴 -----BEGIN OPENSSH PRIVATE KEY----- ..."></textarea></label>
+          <label>私钥口令（可选） <input id="f_passphrase" type="password" placeholder="留空表示不修改"></label>
+        </div>
+      </fieldset>
+      <label>抓取间隔（秒） <input id="f_interval" type="number" value="60" min="5" step="5"></label>
+      <label class="check"><input type="checkbox" id="f_enabled" checked> 启用自动抓取</label>
+      <p class="hint" id="formHint"></p>
+    </form>
+    <div class="modal-foot">
+      <button class="btn" id="cancelBtn">取消</button>
+      <button class="btn primary" id="saveBtn">保存</button>
+      <button class="btn danger hidden" id="deleteBtn">删除</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

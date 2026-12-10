@@ -1,0 +1,12 @@
+#!/bin/bash
+# 安装后回调：准备持久化数据目录。依赖安装延迟到 main start（首次启动）完成。
+set -uo pipefail
+VARDIR="${TRIM_PKGVAR:-}"
+LOG="${TRIM_TEMP_LOGFILE:-/tmp/fnos-monitor.log}"
+echo "[fnos-monitor $(date '+%F %T')] install_callback" >> "$LOG" 2>/dev/null || true
+if [ -z "$VARDIR" ]; then
+  echo "TRIM_PKGVAR 为空" >&2
+  exit 1
+fi
+mkdir -p "$VARDIR/data/history"
+exit 0

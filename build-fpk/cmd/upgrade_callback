@@ -1,0 +1,10 @@
+#!/bin/bash
+# 升级后回调：数据位于 TRIM_PKGVAR，天然保留；此处仅补建目录。
+set -uo pipefail
+VARDIR="${TRIM_PKGVAR:-}"
+[ -n "$VARDIR" ] || exit 1
+mkdir -p "$VARDIR/data/history"
+# 依赖标记随新版本代码更新，强制下次启动重新校验依赖
+APPDIR="${TRIM_APPDEST:-}"
+[ -n "$APPDIR" ] && rm -f "$APPDIR/.venv/.deps_ready"
+exit 0

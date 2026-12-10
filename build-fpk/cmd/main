@@ -1,0 +1,97 @@
+#!/bin/bash
+# fnOS 生命周期主脚本：start | stop | status
+# 遵循官方契约：exit 0=成功/运行中，1=失败/参数错误，3=未运行。
+set -uo pipefail
+
+APPDIR="${TRIM_APPDEST:-}"
+VARDIR="${TRIM_PKGVAR:-}"
+LOG="${TRIM_TEMP_LOGFILE:-/tmp/fnos-monitor.log}"
+PYTHON_BIN_DIR="/var/apps/python312/target/bin"
+PIDFILE="${VARDIR:-/tmp}/fnos-monitor.pid"
+
+log() { echo "[fnos-monitor $(date '+%F %T')] $*" >> "$LOG" 2>/dev/null || true; }
+
+# 依赖 Python 由 manifest 的 install_dep_apps=python312 声明，fnOS 会在启动前装好。
+# 这里只把 Its 目录加入 PATH，并在首次运行时建 venv、安装 pure-python 依赖。
+prepare_runtime() {
+  export PATH="$PYTHON_BIN_DIR:$PATH"
+  if ! command -v python3 >/dev/null 2>&1; then
+    log "python3 未找到，请确认 python312 依赖已安装"
+    return 1
+  fi
+  local venv="$APPDIR/.venv"
+  if [ ! -x "$venv/bin/python" ]; then
+    log "首次启动：创建 venv"
+    python3 -m venv "$venv" || { log "创建 venv 失败"; return 1; }
+  fi
+  if [ ! -f "$venv/.deps_ready" ]; then
+    log "安装 Python 依赖"
+    "$venv/bin/pip" install --disable-pip-version-check -r "$APPDIR/requirements.txt" \
+      >> "$LOG" 2>&1 || { log "pip install 失败"; return 1; }
+    touch "$venv/.deps_ready"
+  fi
+  PYTHON="$venv/bin/python"
+}
+
+start_process() {
+  if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    log "已在运行，PID=$(cat "$PIDFILE")"
+    exit 0
+  fi
+  [ -n "$APPDIR" ] || { log "TRIM_APPDEST 为空"; exit 1; }
+  [ -n "$VARDIR" ] || { log "TRIM_PKGVAR 为空"; exit 1; }
+  mkdir -p "$VARDIR" || exit 1
+  prepare_runtime || exit 1
+
+  cd "$APPDIR" || exit 1
+  export NAS_MONITOR_HOST="0.0.0.0"
+  export NAS_MONITOR_PORT="${TRIM_SERVICE_PORT:-8686}"
+  export NAS_MONITOR_DATA="$VARDIR/data"
+  # 固定加密主密钥：写入 PKGVAR，升级/重装时保留，避免凭据无法解密。
+  local secret_file="$VARDIR/secret.key"
+  if [ ! -f "$secret_file" ]; then
+    head -c 32 /dev/urandom | base64 | tr -d '\n=' > "$secret_file"
+    chmod 600 "$secret_file"
+  fi
+  export NAS_MONITOR_SECRET="$(cat "$secret_file")"
+
+  nohup "$PYTHON" "$APPDIR/app.py" >> "$LOG" 2>&1 &
+  echo $! > "$PIDFILE"
+  log "已启动 PID=$(cat "$PIDFILE") PORT=$NAS_MONITOR_PORT"
+  exit 0
+}
+
+stop_process() {
+  if [ -f "$PIDFILE" ]; then
+    local pid
+    pid="$(cat "$PIDFILE")"
+    if kill -0 "$pid" 2>/dev/null; then
+      kill "$pid" >> "$LOG" 2>&1 || true
+      for _ in 1 2 3 4 5 6 7 8 9 10; do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 1
+      done
+      kill -9 "$pid" 2>/dev/null || true
+    fi
+    rm -f "$PIDFILE"
+  fi
+  # 兜底：清理残留进程
+  pkill -f "$APPDIR/app.py" 2>/dev/null || true
+  log "已停止"
+  exit 0
+}
+
+status_process() {
+  if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    exit 0
+  fi
+  pgrep -f "$APPDIR/app.py" >/dev/null 2>&1 && exit 0
+  exit 3
+}
+
+case "${1:-}" in
+  start)  start_process ;;
+  stop)   stop_process ;;
+  status) status_process ;;
+  *) echo "usage: $0 {start|stop|status}" >&2; exit 1 ;;
+esac

@@ -1,0 +1,15 @@
+appname               = fnos-monitor
+version               = 1.0.0
+display_name          = NAS 服务器监控
+desc                  = 通过 SSH 采集 Linux 服务器 CPU、内存、硬盘、网络与系统信息，Web 界面查看，支持多服务器、独立抓取间隔、密码/私钥认证。目标服务器无需安装 agent。
+platform              = all
+source                = thirdparty
+maintainer            = master336
+maintainer_url        = https://pa.master336.cn:3080/share/nas/fnos-monitor
+distributor           = master336
+os_min_version        = 1.1.3100
+desktop_uidir         = ui
+desktop_applaunchname = fnos-monitor.Application
+service_port          = 8686
+checkport             = true
+install_dep_apps      = python312
