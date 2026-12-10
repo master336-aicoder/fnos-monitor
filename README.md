@@ -137,7 +137,7 @@ python build-fpk/build.py
 [build-fpk] 项目结构校验通过，生命周期脚本已设为可执行
 [build-fpk] 下载 fnpack: https://static2.fnnas.com/fnpack/fnpack-1.3.4-windows-amd64
 [build-fpk] 执行: fnpack.exe build --directory ... --nosign
-[build-fpk] 构建完成: build-fpk/dist/fnos-monitor.fpk (23649 bytes)
+[build-fpk] 构建完成: build-fpk/dist/fnos-monitor.fpk (24166 bytes)
 ```
 
 产物：`build-fpk/dist/fnos-monitor.fpk`。
@@ -234,6 +234,12 @@ appcenter-cli status fnos-monitor
 ## 6. 采集原理
 
 单次 SSH 会话执行一条组合命令，读取 `/proc/loadavg`、`free -b`、`df -PB1`、`/proc/net/dev`、`uname`、`/etc/os-release`、`uptime` 等只读信息，在服务端解析为结构化 JSON。对目标系统无写入、无安装要求。
+
+每条命令的输出都用 `<<<KEY>>>` / `<<<END_KEY>>>` 标记包裹后再解析，因此不受列名、表头行、内核版本差异影响。磁盘分区从 `df -PB1` 的数据行读取（自动跳过表头），网络流量从 `/proc/net/dev` 逐接口读取（跳过回环 `lo`），内存按 `free -b` 的 total/used/free/shared/buff-cache/available 六列正确对齐。
+
+### 6.1 CGI 入口的请求方法转发
+
+同源入口 `index.cgi` 会把带请求体的方法（`POST` / `PUT` / `PATCH`）连同 stdin 一起转发给后端。编辑服务器用的是 `PUT`——若只转发 `POST`，保存时请求体丢失，就会出现「改了 IP 但没更新」的现象。二开时若新增带 body 的 API，请确保前端方法与此处转发规则一致。
 
 ## 7. 安全提示
 

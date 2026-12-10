@@ -51,8 +51,13 @@ if [ -n "${CONTENT_TYPE:-}" ]; then
 fi
 curl_args+=("$target_url")
 
-if [ "$REQUEST_METHOD" = "POST" ]; then
-  exec cat | curl "${curl_args[@]}" --data-binary @- | sed -e '/^HTTP\/1.1 100/,/^\r\?$/d'
-else
-  exec curl "${curl_args[@]}" | sed -e '/^HTTP\/1.1 100/,/^\r\?$/d'
-fi
+# 注意：编辑服务器用的是 PUT，删除用的是 DELETE。必须把带请求体的方法
+# （POST/PUT/PATCH）的 stdin 一起转发，否则 Flask 收到空 body，编辑不会生效。
+case "$REQUEST_METHOD" in
+  POST|PUT|PATCH)
+    exec cat | curl "${curl_args[@]}" --data-binary @- | sed -e '/^HTTP\/1.1 100/,/^\r\?$/d'
+    ;;
+  *)
+    exec curl "${curl_args[@]}" | sed -e '/^HTTP\/1.1 100/,/^\r\?$/d'
+    ;;
+esac
